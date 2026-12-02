@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Поступи.План — Антикризисный навигатор поступления в вузы</title>
+  <link rel="stylesheet" href="./styles.min.css" />
+</head>
+<body>
+  <!-- SINGLE-ROW STICKY HEADER -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" onclick="switchView('quiz')">
+        <div class="brand-mark">П</div>
+        <span class="brand-title">Поступи.План</span>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Разделы платформы">
+        <button class="nav-tab active" data-view="quiz">Диагностика</button>
+        <button class="nav-tab" data-view="scenarios">3 сценария</button>
+        <button class="nav-tab" data-view="tracker">План года</button>
+        <button class="nav-tab" data-view="hq">Штаб лета</button>
+        <button class="nav-tab" data-view="finance">Финансы и модули</button>
+      </nav>
+
+      <div class="topbar-right">
+        <div class="score-chip" title="Сумма вашей лучшей тройки предметов ЕГЭ с учётом достижений ИД">
+          <strong id="headerScore">170 б.</strong>
+          <span class="combo-tag" id="headerCombo">Рус+Мат+Инф (+5 ИД)</span>
+        </div>
+        <button class="btn-ai-top" onclick="toggleAiPanel(true)">💬 ИИ-консультант</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- VIEW 1: DIAGNOSTICS & QUICK ONBOARDING -->
+    <section id="view-quiz" class="view-section active">
+      <div class="hero-banner">
+        <div>
+          <span class="badge badge-emerald">Навигатор поступления 9–11 классов</span>
+          <h1>Ребёнок не готовится 24/7 или пробники слабые? Соберём реальный план поступления за 3 минуты.</h1>
+          <p>Без часовых вебинаров и ручных таблиц: живой расчёт бюджета, целевой квоты, добора +10 баллов без репетиторов и страховки на случай низких баллов.</p>
+        </div>
+        <div class="hero-metrics">
+          <div class="hm-item">
+            <strong>+5…10 баллов</strong>
+            <span>за ГТО, волонтёрство и конкурсы без зубрёжки</span>
+          </div>
+          <div class="hm-item">
+            <strong>−30…45 баллов</strong>
+            <span>снижение конкурса через целевое и смежные профили</span>
+          </div>
+          <div class="hm-item">
+            <strong>от ~250 ₽/мес</strong>
+            <span>1-й курс по госкредиту 3% (ИТ, инженерия, пед.)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="quiz-workspace">
+        <!-- Left Input Card -->
+        <div class="card">
+          <div class="card-title">Вводные вашего ребёнка</div>
+          <p class="card-sub">Выберите готовый жизненный кейс для теста или укажите свои предметы и примерные баллы пробников:</p>
+
+          <div class="preset-strip">
+            <button class="preset-pill active" data-preset="weak_it" onclick="applyPreset('weak_it')">Слабый ИТ-пробник (170 б.)</button>
+            <button class="preset-pill" data-preset="fail_math" onclick="applyPreset('fail_math')">Завал профмата (29 б.)</button>
+            <button class="preset-pill" data-preset="hum_spb" onclick="applyPreset('hum_spb')">СПб без профмата (196 б.)</button>
+            <button class="preset-pill" data-preset="grade10" onclick="applyPreset('grade10')">10 класс — старт заранее</button>
+          </div>
+
+          <div class="three-fields">
+            <div>
+              <label class="field-label" for="quizGrade">Класс</label>
+              <select id="quizGrade" onchange="onMetaChange()">
+                <option value="9">9 класс</option>
+                <option value="10">10 класс</option>
+                <option value="11" selected>11 класс</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="quizCity">Целевой город</label>
+              <select id="quizCity" onchange="onMetaChange()">
+                <option value="Москва" selected>Москва</option>
+                <option value="Санкт-Петербург">Санкт-Петербург</option>
+                <option value="Регионы-миллионники">Екб / Казань / Новосибирск</option>
+                <option value="Любой город">Все города РФ</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="quizAttestat">Ср. балл аттестата</label>
+              <input type="number" id="quizAttestat" min="3.0" max="5.0" step="0.1" value="4.3" onchange="onMetaChange()" />
+            </div>
+          </div>
+
+          <label class="field-label">Предметы ЕГЭ и баллы пробников (отметьте 3–4 предмета, 1–100 б.):</label>
+          <div id="quizSubjectsGrid" class="subjects-grid"></div>
+
+          <label class="field-label">Индивидуальные достижения (дают до +10 баллов к сумме 3 ЕГЭ):</label>
+          <div id="quizIdPills" class="id-pills-wrap"></div>
+        </div>
+
+        <!-- Right Live Result & Lead Card -->
+        <aside class="card quiz-summary-card">
+          <div class="card-title">Мгновенная сводка шансов</div>
+          <p class="card-sub">Пересчитывается автоматически при любом изменении слева:</p>
+
+          <div class="score-hero-box">
+            <div>
+              <div style="font-size:0.76rem;color:var(--muted);text-transform:uppercase;font-weight:700;">Конкурсный балл (лучшие 3 ЕГЭ + ИД)</div>
+              <div id="summaryComboText" style="font-size:0.86rem;color:var(--text-soft);margin-top:3px;">Рус + Мат + Инф</div>
+            </div>
+            <div class="score-big" id="summaryScoreBig">170 б.</div>
+          </div>
+
+          <div id="quizAlertBox"></div>
+
+          <div style="font-weight:700;font-size:0.93rem;color:#fff;margin-bottom:10px;" id="summaryHeadline"></div>
+
+          <div class="route-kpi-grid">
+            <div class="rk-tile" onclick="openScenarioFiltered('real')">
+              <strong id="kpiReal" style="color:var(--emerald-bright);">0</strong>
+              <span>Бюджет / целевое сейчас</span>
+            </div>
+            <div class="rk-tile" onclick="openScenarioFiltered('max')">
+              <strong id="kpiMax" style="color:var(--violet-bright);">0</strong>
+              <span>Зона роста (+ИД)</span>
+            </div>
+            <div class="rk-tile" onclick="openScenarioFiltered('rescue')">
+              <strong id="kpiRescue" style="color:var(--blue-bright);">0</strong>
+              <span>План Б (скидки / СПО)</span>
+            </div>
+          </div>
+
+          <button class="btn-primary" onclick="openScenarioFiltered('all')">
+            Открыть карту «3 сценария» →
+          </button>
+
+          <div class="lead-box">
+            <div style="font-size:0.82rem;font-weight:700;color:var(--text-soft);margin-bottom:8px;">
+              Сохранить расчёт и включить напоминания дедлайнов в Telegram:
+            </div>
+            <div class="lead-inputs">
+              <input type="text" id="leadName" placeholder="Ваше имя" />
+              <input type="text" id="leadTg" placeholder="@username или +7..." />
+            </div>
+            <button class="btn-secondary" style="width:100%;" onclick="submitLeadForm()">
+              Подключить персональные уведомления
+            </button>
+            <div id="leadFeedback" style="font-size:0.8rem;margin-top:8px;display:none;"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- VIEW 2: PERSONAL CABINET — 3 LIVE SCENARIOS -->
+    <section id="view-scenarios" class="view-section">
+      <div class="cabinet-layout">
+        <!-- Sticky Control Sidebar -->
+        <aside class="card sticky-panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <div class="card-title" style="font-size:1.05rem;margin:0;">Пульт сценариев</div>
+            <button class="btn-secondary" style="padding:5px 9px;font-size:0.75rem;" onclick="switchView('quiz')">Предметы ✎</button>
+          </div>
+          <p class="card-sub" id="sidebarProfileMeta" style="margin-bottom:14px;">Москва • 11 класс</p>
+
+          <div class="panel-section" id="sidebarSliders"></div>
+
+          <div class="panel-section">
+            <div class="slider-top" style="margin-bottom:4px;">
+              <span>Ср. балл аттестата (для СПО / медали)</span>
+              <strong id="sidebarAttestatVal">4.3</strong>
+            </div>
+            <input type="range" id="sidebarAttestatSlider" min="3.0" max="5.0" step="0.1" value="4.3"
+              oninput="onSidebarAttestatSlider(this.value)" />
+          </div>
+
+          <div class="panel-section">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+              <span style="font-size:0.83rem;font-weight:700;">Добор без зубрёжки (ИД)</span>
+              <span class="badge badge-emerald" id="sidebarIdBadge">+5 / 10 б.</span>
+            </div>
+            <div id="sidebarIdChecks"></div>
+          </div>
+
+          <div>
+            <label class="check-row">
+              <span class="check-row-left">
+                <input type="checkbox" id="chkAllowTarget" checked onchange="recalculate()" />
+                <span>Целевая квота («Работа в России»)</span>
+              </span>
+            </label>
+            <label class="check-row" style="margin-bottom:0;">
+              <span class="check-row-left">
+                <input type="checkbox" id="chkAllowRegions" checked onchange="recalculate()" />
+                <span>Бюджетный тыл в миллионниках</span>
+              </span>
+            </label>
+          </div>
+        </aside>
+
+        <!-- Scenarios Workspace -->
+        <div>
+          <div id="cabinetAlerts"></div>
+
+          <div class="verdict-bar">
+            <div>
+              <div style="font-size:0.74rem;color:var(--muted);text-transform:uppercase;font-weight:700;">Анализ текущих комбинаций ЕГЭ</div>
+              <div id="cabinetVerdictText" style="font-size:1rem;font-weight:800;color:#fff;margin-top:2px;"></div>
+            </div>
+            <div class="filter-pills">
+              <button class="filter-pill active" data-filter="all" onclick="setScenarioFilter('all')">Все 3 колонки</button>
+              <button class="filter-pill" data-filter="real" onclick="setScenarioFilter('real')">Реалистичный</button>
+              <button class="filter-pill" data-filter="max" onclick="setScenarioFilter('max')">Максимум</button>
+              <button class="filter-pill" data-filter="rescue" onclick="setScenarioFilter('rescue')">План спасения</button>
+            </div>
+          </div>
+
+          <div id="scenariosGrid" class="scenarios-grid">
+            <div class="scen-column col-max" id="wrapColMax">
+              <div class="scen-col-head">
+                <h3>1. Максимум</h3>
+                <span class="badge badge-violet">Зона роста</span>
+              </div>
+              <p class="scen-col-desc">Куда откроется бюджет при доборе баллов ИД или подтяжке 1 экзамена:</p>
+              <div id="colMax"></div>
+            </div>
+
+            <div class="scen-column col-real" id="wrapColReal">
+              <div class="scen-col-head">
+                <h3>2. Реалистичный</h3>
+                <span class="badge badge-emerald">Проходим сейчас</span>
+              </div>
+              <p class="scen-col-desc">Бюджет на смежных профилях и по целевой квоте с текущими баллами:</p>
+              <div id="colReal"></div>
+            </div>
+
+            <div class="scen-column col-rescue" id="wrapColRescue">
+              <div class="scen-col-head">
+                <h3>3. План спасения</h3>
+                <span class="badge badge-blue">Без потери года</span>
+              </div>
+              <p class="scen-col-desc">Скидки за баллы + госкредит 3% и колледжи при вузах без ЕГЭ:</p>
+              <div id="colRescue"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: SEASONAL TRACKER + BUILT-IN CHEAT SHEETS -->
+    <section id="view-tracker" class="view-section">
+      <div class="card">
+        <div class="tracker-top">
+          <div>
+            <div class="card-title">Календарь-трекер родителя на весь год</div>
+            <p class="card-sub" style="margin-bottom:0;">Только конкретные действия под текущий месяц и короткие шпаргалки на 1 минуту без воды.</p>
+          </div>
+          <span class="badge badge-blue" id="trackerContextBadge">11 класс • Москва</span>
+        </div>
+
+        <div class="season-bar">
+          <button class="season-btn" data-season="autumn" onclick="loadTracker('autumn')">Осень (Сен–Ноя)</button>
+          <button class="season-btn active" data-season="winter" onclick="loadTracker('winter')">Зима (Дек–Фев • Сейчас)</button>
+          <button class="season-btn" data-season="spring" onclick="loadTracker('spring')">Весна (Мар–Май)</button>
+          <button class="season-btn" data-season="summer" onclick="loadTracker('summer')">Лето (Июн–Авг • Штаб)</button>
+        </div>
+
+        <div class="progress-wrap">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.84rem;font-weight:700;">
+            <span id="trackerSeasonPain"></span>
+            <span id="trackerProgressLabel" style="color:var(--emerald-bright);white-space:nowrap;">0 из 3 выполнено</span>
+          </div>
+          <div class="progress-track">
+            <div id="trackerProgressBar" class="progress-fill" style="width:0%;"></div>
+          </div>
+        </div>
+
+        <div id="trackerTgCard" class="tg-preview-card"></div>
+        <div id="trackerStepsContainer"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: SUMMER HQ — PRIORITY SIMULATOR -->
+    <section id="view-hq" class="view-section">
+      <div class="hq-grid">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+            <span class="badge badge-amber">Модуль «Штаб приёмной кампании»</span>
+            <button class="btn-secondary" style="padding:5px 10px;font-size:0.76rem;" onclick="resetHqToMatched()">Автоподбор под мои ЕГЭ ↻</button>
+          </div>
+          <div class="card-title">Симулятор приоритетов Госуслуг</div>
+          <p class="card-sub">
+            Программы автоматически подобраны под ваш город и выбранные предметы ЕГЭ. Меняйте порядок кнопками <strong>↑ / ↓</strong> (от мечты №1 к тылу №4) и проверяйте квоты:
+          </p>
+
+          <div id="hqEditorList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Прогноз зачисления по согласиям</div>
+          <p class="card-sub">Расчёт ведётся строго по профильной тройке предметов каждого вуза и правилам высшего проходного приоритета:</p>
+
+          <div id="hqWarningsContainer"></div>
+          <div id="hqSummaryBanner" class="tg-preview-card" style="font-weight:700;"></div>
+          <div id="hqSimResults"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: FINANCE (3% CREDIT) & INTERACTIVE MODULES -->
+    <section id="view-finance" class="view-section">
+      <div class="finance-grid">
+        <div class="card">
+          <span class="badge badge-emerald" style="margin-bottom:8px;">Финансовая страховка семьи</span>
+          <div class="card-title">Калькулятор госкредита 3% + скидки вуза</div>
+          <p class="card-sub">Показывает реальную нагрузку в месяц во время учёбы и после выпуска с учётом скидки за баллы и вычета НДФЛ:</p>
+
+          <div class="preset-strip" style="margin-bottom:14px;">
+            <button class="preset-pill" onclick="setLoanPreset(218000, 0, 3, true)">ИТ-колледж (218 тыс., 3 г.)</button>
+            <button class="preset-pill active" onclick="setLoanPreset(310000, 25, 4, true)">Технический вуз (310 тыс.)</button>
+            <button class="preset-pill" onclick="setLoanPreset(420000, 35, 4, false)">Экономика / PR (кредит 3% отменён)</button>
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label class="field-label" for="loanTrackEligible">Категория специальности (Распоряжение РФ № 3326-р)</label>
+            <select id="loanTrackEligible" onchange="runLoanCalc()">
+              <option value="true" selected>Приоритетная (ИТ, инженерия, биотех, пед.) — госкредит 3% есть</option>
+              <option value="false">Неприоритетная (экономика, финансы, право, PR) — кредита 3% нет</option>
+            </select>
+          </div>
+
+          <div class="three-fields" style="grid-template-columns: 1.1fr 1fr 0.8fr;">
+            <div>
+              <label class="field-label" for="loanTuition">Стоимость в год (₽)</label>
+              <input type="number" id="loanTuition" value="310000" min="80000" max="900000" step="10000" onchange="runLoanCalc()" />
+            </div>
+            <div>
+              <label class="field-label" for="loanDiscount">Скидка за баллы ЕГЭ</label>
+              <select id="loanDiscount" onchange="runLoanCalc()">
+                <option value="0">0% (полная цена / СПО)</option>
+                <option value="20">−20% (от 180–195 б.)</option>
+                <option value="25" selected>−25% (типовая скидка)</option>
+                <option value="35">−35% (высокий балл)</option>
+                <option value="50">−50% (Финуниверситет / РЭУ)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="loanYears">Срок учёбы</label>
+              <select id="loanYears" onchange="runLoanCalc()">
+                <option value="2">2 года (СПО)</option>
+                <option value="3">3 года (СПО)</option>
+                <option value="4" selected>4 года (бакалавр)</option>
+                <option value="5">5 лет (специалист)</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="check-row" style="margin-bottom:14px;">
+            <span class="check-row-left">
+              <input type="checkbox" id="loanTaxCheck" checked onchange="runLoanCalc()" />
+              <span>Оформлять ежегодный налоговый вычет 13% родителю</span>
+            </span>
+          </label>
+
+          <button class="btn-primary" onclick="runLoanCalc()">Обновить график платежей</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Полная экономика обучения</div>
+          <p class="card-sub" id="loanSubtitle">По Постановлению РФ № 1824 во время учёбы студент платит только часть процентов: 40% в 1-й год, 60% во 2-й и 100% с 3-го курса (основной долг — после диплома):</p>
+
+          <div id="loanGraceCards" class="grace-cards"></div>
+          <div id="loanDetailsBox" class="tg-preview-card" style="margin-bottom:0;"></div>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE VALUE MODULES (NO DEAD PLACEHOLDERS) -->
+      <div class="modules-grid">
+        <div class="card module-card">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <span class="badge badge-violet">Спецмодуль • 9–11 кл.</span>
+              <span style="font-weight:800;color:var(--text-soft);font-size:0.86rem;">2 900 ₽</span>
+            </div>
+            <div class="card-title" style="font-size:1.06rem;">Олимпиадный лифт (2–3 уровень)</div>
+            <p class="card-sub">Список реальных перечневых олимпиад вузов, где крепкий хорошист может забрать 100 баллов за ЕГЭ или БВИ без конкуренции со сборной ВсОШ.</p>
+          </div>
+          <button class="btn-secondary" onclick="openModuleModal('olymp')">Открыть список олимпиад →</button>
+        </div>
+
+        <div class="card module-card">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <span class="badge badge-emerald">Профориентация</span>
+              <span style="font-weight:800;color:var(--text-soft);font-size:0.86rem;">1 900 ₽</span>
+            </div>
+            <div class="card-title" style="font-size:1.06rem;">Карта профессий по сложности входа</div>
+            <p class="card-sub">Вместо тестов на 100 вопросов — таблица реальных стартовых зарплат, востребованности и фильтра «куда реально пройти без профильной математики».</p>
+          </div>
+          <button class="btn-secondary" onclick="openModuleModal('prof')">Открыть матрицу направлений →</button>
+        </div>
+
+        <div class="card module-card">
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <span class="badge badge-amber">Индивидуальный разбор</span>
+              <span style="font-weight:800;color:var(--text-soft);font-size:0.86rem;">9 900 ₽</span>
+            </div>
+            <div class="card-title" style="font-size:1.06rem;">Второе мнение эксперта по приёму</div>
+            <p class="card-sub">Персональная 40-минутная проверка вашей матрицы из 5 вузов, целевых договоров и расстановки приоритетов перед подачей на Госуслугах.</p>
+          </div>
+          <button class="btn-secondary" onclick="openModuleModal('vip')">Посмотреть формат аудита →</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="legal-footer">
+    <span>© Поступи.План — Цифровой навигатор антикризисного поступления для семей 9–11 классов.</span>
+    <span>Информационно-аналитический сервис: расчёты строятся по открытым правилам приёма вузов РФ и не заменяют официальную подачу заявления на Госуслугах.</span>
+  </footer>
+
+  <!-- RIGHT SLIDE-OVER AI CONSULTANT -->
+  <div id="aiBackdrop" class="ai-backdrop" onclick="toggleAiPanel(false)"></div>
+  <aside id="aiPanel" class="ai-panel" aria-label="ИИ-консультант 24/7">
+    <div class="ai-panel-head">
+      <div>
+        <div style="font-weight:800;font-size:0.96rem;color:#fff;">ИИ-Консультант 24/7</div>
+        <div id="aiContextSub" style="font-size:0.76rem;color:var(--muted);">Учитывает ваш город, класс и выбранные ЕГЭ</div>
+      </div>
+      <button class="btn-secondary" style="padding:5px 10px;" onclick="toggleAiPanel(false)">Закрыть ✕</button>
+    </div>
+
+    <div id="aiMessages" class="ai-messages">
+      <div class="chat-bubble bot">Здравствуйте! Я вижу профиль вашего ребёнка. Спрашивайте простым языком в любое время: разберём вузы без профильной математики, пересдачу порога, целевое на «Работа в России», дедлайн 1 февраля или госкредит 3%.</div>
+    </div>
+
+    <div class="ai-quick-wrap">
+      <button class="ai-quick-btn" onclick="askQuick('Куда поступить в нашем городе без профильной математики?')">Вузы без профмата</button>
+      <button class="ai-quick-btn" onclick="askQuick('Что делать, если завалили порог ЕГЭ (29–35 баллов)?')">Если завален порог</button>
+      <button class="ai-quick-btn" onclick="askQuick('Как считается сумма при 4 предметах ЕГЭ?')">Как считают 4 ЕГЭ</button>
+      <button class="ai-quick-btn" onclick="askQuick('Как устроено целевое обучение на Работа в России?')">Целевое обучение</button>
+      <button class="ai-quick-btn" onclick="askQuick('Как платить 600 ₽/мес по госкредиту 3%?')">Госкредит 3%</button>
+    </div>
+
+    <div class="ai-input-row">
+      <input type="text" id="aiInput" placeholder="Задайте вопрос по вашей ситуации..." onkeydown="if(event.key==='Enter') sendAiChat()" />
+      <button class="btn-primary" style="width:auto;padding:10px 16px;" onclick="sendAiChat()">Отправить</button>
+    </div>
+  </aside>
+
+  <!-- INTERACTIVE MODULE PREVIEW MODAL -->
+  <div id="moduleModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle" onclick="if(event.target===this) closeModuleModal()">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;">
+        <div class="card-title" id="modalTitle" style="margin:0;"></div>
+        <button class="btn-secondary" style="padding:5px 10px;" onclick="closeModuleModal()">✕</button>
+      </div>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script src="./app.min.js"></script>
+</body>
+</html>
